@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Splitter Control</title>
+    <link rel="stylesheet" href="style.css" />
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <header>
+      <svg
+        width="32"
+        height="32"
+        viewBox="0 0 32 32"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2.5"
+      >
+        <path d="M16 7v17M5 24V15H27V24" />
+        <path stroke-width="6" d="M12 6h8M1 25h8m3 0h8m3 0h8" /></svg
+      ><strong>Splitter Control</strong><span class="space"></span
+      ><select id="port" aria-label="Select USB splitter"></select
+      ><button id="scan">Rescan USB</button>
+    </header>
+    <main>
+      <div id="offline">
+        <h1 id="search">Looking for a splitter…</h1>
+        <p>
+          Connect the powered splitter’s SERVICE port to a USB-A port on the
+          dock using a data cable.
+        </p>
+        <p>
+          On Windows, check that the WCH CH341SER driver is installed. Close
+          other serial tools and try again.
+        </p>
+      </div>
+      <div id="device" hidden>
+        <div class="row heading">
+          <div>
+            <h1 id="model"></h1>
+            <div id="info"></div>
+          </div>
+          <span class="space"></span
+          ><label
+            ><input id="poll" type="checkbox" checked /> Auto-refresh</label
+          ><button id="refresh">Refresh</button>
+        </div>
+        <section class="rack">
+          <div class="row">
+            <strong>HDMI 2.1</strong><span id="power"></span
+            ><span class="space"></span><span id="temp"></span>
+          </div>
+          <div id="sockets"></div>
+        </section>
+        <section class="card mode row">
+          <div>
+            <h2>Output HDCP</h2>
+            <p id="description"></p>
+            <small>Applies to all outputs and persists after power loss.</small>
+          </div>
+          <span class="space"></span>
+          <div class="segment">
+            <button data-cmd="s output hdcp 0!">Off · User mode</button
+            ><button data-cmd="s output hdcp 1!">On · Factory</button>
+          </div>
+        </section>
+        <section class="card">
+          <div class="row bar">
+            <h2>Output streams</h2>
+            <span class="space"></span
+            ><button data-cmd="s output 0 stream 1!">Enable all</button
+            ><button data-cmd="s output 0 stream 0!">Disable all</button>
+          </div>
+          <div id="outputs"></div>
+        </section>
+        <div class="row bottom">
+          <small id="updated"></small><span class="space"></span
+          ><button id="more">Advanced &amp; diagnostics</button>
+        </div>
+      </div>
+    </main>
+    <dialog id="advanced">
+      <div class="row">
+        <h1>Advanced controls</h1>
+        <span class="space"></span><button id="close">Done</button>
+      </div>
+      <h2>System</h2>
+      <div class="row">
+        <button data-cmd="power 1!">Power on</button
+        ><button data-cmd="power 0!">Power off</button
+        ><button data-cmd="reboot!">Reboot</button
+        ><button class="danger" data-cmd="reset!">Factory reset</button>
+      </div>
+      <h2>Downscale &amp; color conversion</h2>
+      <div class="row">
+        <select id="target" aria-label="Target outputs"></select
+        ><button id="bypass">Bypass (1)</button
+        ><button id="process">Process (0)</button
+        ><button id="stream">Read stream</button>
+      </div>
+      <h2>User EDID</h2>
+      <p>
+        Firmware V1.10.35 may ignore bypass and EDID commands. Upload is
+        experimental. Use firmware V1.10.36 or later and keep a backup.
+      </p>
+      <div class="row">
+        <button data-cmd="r user edid!">Read EDID</button
+        ><input
+          id="file"
+          type="file"
+          accept=".bin,.edid"
+          aria-label="256-byte EDID file"
+        /><button id="upload">Upload EDID</button>
+      </div>
+      <h2>Command log</h2>
+      <div class="row">
+        <select id="query" aria-label="Read command">
+          <option>help!</option>
+          <option>status!</option>
+          <option>r type!</option>
+          <option>r fw version!</option>
+          <option>r power!</option>
+          <option>r temperature!</option>
+          <option>r output hdcp!</option></select
+        ><button id="send">Send</button><button id="clear">Clear log</button>
+      </div>
+      <pre id="log"></pre>
+      <small
+        >The splitter cannot report physical DIP switch positions. Check the
+        HDCP switch if the video differs from the reported mode.</small
+      >
+      <div id="detail" role="status"></div>
+    </dialog>
+    <dialog id="confirm">
+      <h2 id="question"></h2>
+      <p id="risk"></p>
+      <form method="dialog" class="row">
+        <span class="space"></span
+        ><button value="cancel" autofocus>Cancel</button
+        ><button class="danger" value="yes">Continue</button>
+      </form>
+    </dialog>
+    <footer id="notice" role="status"></footer>
+  </body>
+</html>

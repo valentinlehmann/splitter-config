@@ -1,0 +1,36 @@
+{
+  "productName": "Splitter Control",
+  "version": "0.1.0",
+  "identifier": "de.hdxx.splittercontrol",
+  "build": {
+    "frontendDist": "../ui"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [
+      {
+        "title": "Splitter Control",
+        "width": 940,
+        "height": 760,
+        "minWidth": 680,
+        "minHeight": 590
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; connect-src ipc: http://ipc.localhost; style-src 'self'"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "macOS": {
+      "signingIdentity": "-"
+    }
+  }
+}
