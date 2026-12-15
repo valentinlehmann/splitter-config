@@ -1,0 +1,124 @@
+name: Release macOS
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-macos
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.repository == 'valentinlehmann/splitter-config'
+    runs-on: macos-15
+    timeout-minutes: 100
+    outputs:
+      checksum: ${{ steps.cask.outputs.checksum }}
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Install pinned Rust toolchain
+        run: rustup toolchain install "$(cat rust-toolchain)" --profile minimal --target aarch64-apple-darwin,x86_64-apple-darwin
+
+      - name: Check release version
+        run: |
+          version=$(jq -er .version src-tauri/tauri.conf.json)
+          if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ || "$GITHUB_REF_NAME" != "v$version" ]]; then
+            echo "Expected a stable tag matching v$version" >&2
+            exit 1
+          fi
+          cargo_version=$(cargo metadata --locked --no-deps --format-version 1 --manifest-path src-tauri/Cargo.toml | jq -r '.packages[0].version')
+          test "$cargo_version" = "$version" || exit 1
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          echo "DMG=Splitter-Control_${version}_universal.dmg" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies and run tests
+        run: |
+          npm ci
+          npm test
+          cargo test --locked --manifest-path src-tauri/Cargo.toml
+
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.4'
+          bundler-cache: true
+
+      - name: Install signing certificate with Match
+        run: bundle exec fastlane mac signing
+        env:
+          MATCH_PASSWORD: ${{ secrets.MATCH_PASSWORD }}
+          MATCH_GIT_BASIC_AUTHORIZATION: ${{ secrets.MATCH_PAT }}
+
+      - name: Sign, notarize and verify universal app and disk image
+        run: bash scripts/package-macos.sh
+        env:
+          APP_STORE_CONNECT_API_KEY_CONTENT: ${{ secrets.APP_STORE_CONNECT_API_KEY_CONTENT }}
+          APP_STORE_CONNECT_API_KEY_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ISSUER_ID }}
+          APP_STORE_CONNECT_API_KEY_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_KEY_ID }}
+
+      - name: Prepare Homebrew cask
+        id: cask
+        env:
+          GH_TOKEN: ${{ secrets.TAP_PAT }}
+        run: |
+          test "$(gh api repos/valentinlehmann/homebrew-tap --jq .permissions.push)" = true
+          bash scripts/cask.sh "$VERSION" "$DMG" > "$RUNNER_TEMP/splitter-control.rb"
+          ruby -c "$RUNNER_TEMP/splitter-control.rb"
+          echo "checksum=$(shasum -a 256 "$DMG" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+
+      - name: Publish signed disk image
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" "$DMG" --verify-tag --generate-notes \
+            --title "Splitter Control $VERSION"
+
+  tap:
+    needs: release
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Verify published download and generate cask
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CHECKSUM: ${{ needs.release.outputs.checksum }}
+        run: |
+          version=${GITHUB_REF_NAME#v}
+          dmg="Splitter-Control_${version}_universal.dmg"
+          gh release download "$GITHUB_REF_NAME" --pattern "$dmg"
+          echo "$CHECKSUM  $dmg" | sha256sum --check
+          bash scripts/cask.sh "$version" "$dmg" > "$RUNNER_TEMP/splitter-control.rb"
+
+      - uses: actions/checkout@v4
+        with:
+          repository: valentinlehmann/homebrew-tap
+          token: ${{ secrets.TAP_PAT }}
+          path: tap
+
+      - name: Update Homebrew tap
+        working-directory: tap
+        run: |
+          mkdir -p Casks
+          cp "$RUNNER_TEMP/splitter-control.rb" Casks/
+          git add Casks/splitter-control.rb
+          git diff --cached --quiet && exit 0
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -m "Update Splitter Control to $GITHUB_REF_NAME"
+          git push origin HEAD:main

@@ -1,0 +1,9 @@
+default_platform(:mac)
+
+platform :mac do
+  desc "Install the Developer ID Application certificate on the release runner"
+  lane :signing do
+    setup_ci
+    match(readonly: true, type: "developer_id", platform: "macos", skip_provisioning_profiles: true)
+  end
+end

@@ -4,3 +4,11 @@ src-tauri/gen/
 .DS_Store
 src-tauri/icons/android/
 src-tauri/icons/ios/
+.bundle/
+vendor/bundle/
+fastlane/report.xml
+fastlane/README.md
+*.p8
+*.p12
+.env
+.env.*

@@ -15,3 +15,9 @@ Install Node.js, rustup and the [Tauri prerequisites](https://v2.tauri.app/start
 - Patrick Bassner ([@bassner](https://github.com/bassner))
 - Valentin Lehmann ([@valentinlehmann](https://github.com/valentinlehmann))
 - OpenAI Codex
+
+## Distribution
+
+After the first signed macOS release, install with `brew install --cask valentinlehmann/tap/splitter-control`. See [Release setup](RELEASING.md) for signing and publishing instructions.
+
+[MIT license](LICENSE)
