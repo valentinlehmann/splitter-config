@@ -22,7 +22,9 @@ notarize() {
 config=$(jq -cn --arg id "$identity" '{bundle:{macOS:{signingIdentity:$id,hardenedRuntime:true}}}')
 npm run build -- --target universal-apple-darwin --bundles app --config "$config" -- --locked
 app="src-tauri/target/universal-apple-darwin/release/bundle/macos/Splitter Control.app"
-lipo -verify_arch arm64 x86_64 "$app/Contents/MacOS/splitter"
+for arch in arm64 x86_64; do
+  lipo "$app/Contents/MacOS/splitter" -verify_arch "$arch"
+done
 codesign --verify --deep --strict --verbose=2 "$app"
 codesign -dv --verbose=4 "$app" 2>&1 | grep -F "Authority=$identity"
 ditto -c -k --keepParent "$app" "$RUNNER_TEMP/app.zip"
